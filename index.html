@@ -124,12 +124,12 @@
     /* Mobile: full-width preview and a pinned Aero wallpaper. */
     @media(max-width:760px){
       .preview-layout{display:flex!important;flex-direction:column!important;align-items:stretch!important;gap:12px!important}
-      .preview-layout .stage{order:0!important;grid-column:auto!important;grid-row:auto!important;width:100%!important;height:clamp(320px,52svh,560px)!important;min-height:0!important;max-height:none!important;aspect-ratio:4/3!important}
+      .preview-layout .stage{order:0!important;grid-column:auto!important;grid-row:auto!important;width:100%!important;height:clamp(250px,40svh,420px)!important;min-height:0!important;max-height:none!important;aspect-ratio:4/3!important}
       .stage-tools{order:1!important;grid-column:auto!important;grid-row:auto!important;display:grid!important;grid-template-columns:1fr 1fr!important;flex-direction:row!important;gap:10px!important;width:100%!important;transform:none!important}
-      .stage-tools button,.stage-tools .download{width:100%!important;min-height:62px!important;padding:12px 10px!important;font-size:clamp(13px,3.8vw,16px)!important;line-height:1.25!important}
+      .stage-tools button,.stage-tools .download{width:100%!important;min-height:50px!important;padding:9px 8px!important;font-size:clamp(12px,3.4vw,14px)!important;line-height:1.2!important}
       .upload{min-height:76px!important;padding:10px 7px!important}
     }
-    @media(max-width:380px){.preview-layout .stage{height:clamp(300px,48svh,440px)!important}.stage-tools button,.stage-tools .download{font-size:12px!important}}
+    @media(max-width:380px){.preview-layout .stage{height:clamp(230px,38svh,340px)!important}.stage-tools button,.stage-tools .download{min-height:46px!important;font-size:11px!important}}
   </style>
 </head>
 <body>
@@ -205,16 +205,20 @@
   $('#download').addEventListener('click',()=>{
     if(!state.raw)return;
     state.showTop=false;render();
-    const png=canvas.toDataURL('image/png');
     const isIOS=/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
-    if(isIOS){
-      // iOS Safari often ignores the download attribute; opening the PNG lets the user Share or Save Image.
-      const imageTab=window.open(png,'_blank');
-      if(imageTab){imageTab.opener=null;return}
-      window.location.assign(png);
-      return;
-    }
-    const a=document.createElement('a');a.download='pixeldream.png';a.href=png;a.click();
+    // Reserve the iOS tab immediately in the click gesture; Safari may block a tab opened after async export.
+    const imageTab=isIOS?window.open('about:blank','_blank'):null;
+    canvas.toBlob(blob=>{
+      if(!blob){if(imageTab)imageTab.close();return}
+      const url=URL.createObjectURL(blob);
+      if(isIOS){
+        if(imageTab&&!imageTab.closed){imageTab.location.href=url;imageTab.document.title='pixeldream.png'}
+        else window.location.assign(url);
+        return;
+      }
+      const a=document.createElement('a');a.download='pixeldream.png';a.href=url;document.body.appendChild(a);a.click();a.remove();
+      window.setTimeout(()=>URL.revokeObjectURL(url),60000);
+    },'image/png');
   });
   $('#backToDemo').addEventListener('click',()=>window.scrollTo({top:0,behavior:'smooth'}));
   const demoSlides=[
