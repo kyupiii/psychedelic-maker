@@ -114,6 +114,22 @@
     @media(max-width:380px){.preview-layout{grid-template-columns:minmax(0,1fr) 122px!important}.stage-tools button{font-size:11px!important}.stage-tools .download{font-size:12px!important}}
     @media(min-width:761px){.stage-tools{transform:translateX(-80px)}}
     @media(max-width:760px){.stage-tools{transform:none}}
+    /* Keep the Aero wallpaper pinned to the phone viewport while the page scrolls. */
+    @media(max-width:760px){html,body{min-height:100%;background:#0876bf}body{position:relative;isolation:isolate;background:transparent}body::before{content:"";position:fixed;top:0;left:0;width:100%;height:100vh;height:100dvh;z-index:-1;pointer-events:none;background-image:linear-gradient(180deg,#0068c510,#00396712),url("aero-background.png");background-repeat:no-repeat;background-position:center center;background-size:auto 100%}}
+    /* Glossy Aero upload tiles, matched to the PNG button. */
+    .upload{position:relative;isolation:isolate;overflow:hidden;border:1px solid #f4ffff!important;border-radius:15px!important;background:linear-gradient(180deg,#f5fffff2 0%,#c9f8ffe8 16%,#72d7f0e8 48%,#20a6d8ed 72%,#1676c1f5 100%)!important;color:#073f70!important;box-shadow:0 5px 13px #06477a66,inset 0 2px 3px #fff,inset 0 -2px 4px #07519e88!important;text-shadow:0 1px 0 #d9fbff!important;transition:filter .15s,box-shadow .15s!important}
+    .upload:before{content:"";position:absolute;inset:2px 3px 52%;z-index:-1;border-radius:12px;background:linear-gradient(#ffffffc9,#ffffff08);pointer-events:none}
+    .upload:hover,.upload:active{transform:none!important;filter:brightness(1.08);box-shadow:0 0 10px #d8ffff,0 6px 15px #06477a88,inset 0 2px 3px #fff!important}
+    .upload .icon{font-size:20px!important;color:#0878c5!important}.upload small{color:#174e78!important}
+    /* Mobile: full-width preview and a pinned Aero wallpaper. */
+    @media(max-width:760px){
+      .preview-layout{display:flex!important;flex-direction:column!important;align-items:stretch!important;gap:12px!important}
+      .preview-layout .stage{order:0!important;grid-column:auto!important;grid-row:auto!important;width:100%!important;height:clamp(320px,52svh,560px)!important;min-height:0!important;max-height:none!important;aspect-ratio:4/3!important}
+      .stage-tools{order:1!important;grid-column:auto!important;grid-row:auto!important;display:grid!important;grid-template-columns:1fr 1fr!important;flex-direction:row!important;gap:10px!important;width:100%!important;transform:none!important}
+      .stage-tools button,.stage-tools .download{width:100%!important;min-height:62px!important;padding:12px 10px!important;font-size:clamp(13px,3.8vw,16px)!important;line-height:1.25!important}
+      .upload{min-height:76px!important;padding:10px 7px!important}
+    }
+    @media(max-width:380px){.preview-layout .stage{height:clamp(300px,48svh,440px)!important}.stage-tools button,.stage-tools .download{font-size:12px!important}}
   </style>
 </head>
 <body>
@@ -186,7 +202,20 @@
   canvas.addEventListener('pointerdown',e=>{if(!state.picking||!state.raw)return;const rect=canvas.getBoundingClientRect(),x=clamp(Math.floor((e.clientX-rect.left)/rect.width*canvas.width),0,canvas.width-1),y=clamp(Math.floor((e.clientY-rect.top)/rect.height*canvas.height),0,canvas.height-1),i=(y*canvas.width+x)*4;state.color=[...activeImage().data.slice(i,i+3)];$('#swatch').style.background=`rgb(${state.color.join(',')})`;state.picking=false;state.showTop=false;$('#stage').classList.remove('pickmode');$('#pickBtn').classList.remove('active');render()});
   $('#viewBtn').addEventListener('click',()=>{state.showTop=!state.showTop;$('#viewBtn').textContent=state.showTop?'◉ Показать результат':'◉ Показать фото-слой';render()});
   document.querySelectorAll('.finish button').forEach(b=>b.addEventListener('click',()=>{document.querySelectorAll('.finish button').forEach(x=>x.classList.remove('selected'));b.classList.add('selected');state.finish=b.dataset.finish;render()}));
-  $('#download').addEventListener('click',()=>{if(!state.raw)return;state.showTop=false;render();const a=document.createElement('a');a.download='pixeldream.png';a.href=canvas.toDataURL('image/png');a.click()});
+  $('#download').addEventListener('click',()=>{
+    if(!state.raw)return;
+    state.showTop=false;render();
+    const png=canvas.toDataURL('image/png');
+    const isIOS=/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+    if(isIOS){
+      // iOS Safari often ignores the download attribute; opening the PNG lets the user Share or Save Image.
+      const imageTab=window.open(png,'_blank');
+      if(imageTab){imageTab.opener=null;return}
+      window.location.assign(png);
+      return;
+    }
+    const a=document.createElement('a');a.download='pixeldream.png';a.href=png;a.click();
+  });
   $('#backToDemo').addEventListener('click',()=>window.scrollTo({top:0,behavior:'smooth'}));
   const demoSlides=[
     {src:'demo-result.png',alt:'Портрет с двойной экспозицией'},
