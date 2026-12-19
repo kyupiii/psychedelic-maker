@@ -124,17 +124,24 @@
     /* Mobile: full-width preview and a pinned Aero wallpaper. */
     @media(max-width:760px){
       .preview-layout{display:flex!important;flex-direction:column!important;align-items:stretch!important;gap:12px!important}
-      .preview-layout .stage{order:0!important;grid-column:auto!important;grid-row:auto!important;width:100%!important;height:clamp(250px,40svh,420px)!important;min-height:0!important;max-height:none!important;aspect-ratio:4/3!important}
-      .stage-tools{order:1!important;grid-column:auto!important;grid-row:auto!important;display:grid!important;grid-template-columns:1fr 1fr!important;flex-direction:row!important;gap:10px!important;width:100%!important;transform:none!important}
-      .stage-tools button,.stage-tools .download{width:100%!important;min-height:50px!important;padding:9px 8px!important;font-size:clamp(12px,3.4vw,14px)!important;line-height:1.2!important}
+      .preview-layout .stage{order:0!important;grid-column:auto!important;grid-row:auto!important;width:100%!important;height:auto;min-height:0!important;max-height:none!important;aspect-ratio:auto}
+      .stage-tools{order:1!important;grid-column:auto!important;grid-row:auto!important;display:grid!important;grid-template-columns:1fr 1fr!important;flex-direction:row!important;gap:8px!important;width:min(100%,220px)!important;margin:0 auto!important;transform:none!important}
+      .stage-tools button,.stage-tools .download{width:100%!important;min-height:32px!important;padding:5px 5px!important;font-size:clamp(10px,2.7vw,11px)!important;line-height:1.15!important}
       .upload{min-height:76px!important;padding:10px 7px!important}
     }
-    @media(max-width:380px){.preview-layout .stage{height:clamp(230px,38svh,340px)!important}.stage-tools button,.stage-tools .download{min-height:46px!important;font-size:11px!important}}
+    @media(max-width:380px){.stage-tools button,.stage-tools .download{min-height:30px!important;font-size:9px!important}}
+    /* Let the canvas's intrinsic dimensions determine the preview window shape. */
+    #stage{display:block!important;width:100%!important;height:auto!important;min-height:0!important;max-height:none!important;aspect-ratio:auto!important}
+    #stage canvas{display:block;width:100%!important;height:auto!important;object-fit:contain}
+    .music-toggle{flex:0 0 auto;width:40px;height:40px;padding:0;border:1px solid #eaffff;border-radius:50%;background:linear-gradient(180deg,#f6ffff,#bdefff 25%,#46b8e4 68%,#1468b5);color:#103e6d;font:600 20px "Segoe UI",Arial,sans-serif;box-shadow:0 3px 8px #06477a66,inset 0 1px 2px white;cursor:pointer}
+    .music-toggle:hover{filter:brightness(1.08)}.music-toggle[aria-pressed="true"]{box-shadow:0 0 12px #aaf8ff,0 3px 8px #06477a66,inset 0 1px 2px white}
+    #backgroundMusic{display:none}
+    @media(max-width:760px){.topbar{gap:7px}.music-toggle{width:34px;height:34px;font-size:18px}.brand-name{font-size:.77em}.brand-name small{font-size:.43em}}
   </style>
 </head>
 <body>
   <main class="shell">
-    <header class="topbar"><div class="brand"><img class="brand-icon" src="aero-user-icon.png" alt=""><div class="brand-name">PSYCHEDELIC MAKER <small>✦ made by lina.exe</small></div></div></header>
+    <header class="topbar"><div class="brand"><img class="brand-icon" src="aero-user-icon.png" alt=""><div class="brand-name">PSYCHEDELIC MAKER <small>✦ made by lina.exe</small></div></div><button id="musicToggle" class="music-toggle" type="button" aria-label="Включить фоновую музыку" title="Включить фоновую музыку" aria-pressed="false">♫</button><audio id="backgroundMusic" src="Flim - Aphex Twin.m4a" preload="none" loop></audio></header>
     <section class="demo-card" id="demoCard" aria-label="Примеры обработки"><div class="demo-copy"><div class="demo-kicker" id="slideCount">ПРИМЕР 1 / 4</div><h1>Портрет + фон = двойная экспозиция</h1><p>Загрузи фото и попробуй сделать свой коллаж.</p><div class="slide-dots" id="slideDots" aria-label="Выбрать пример"></div></div><div class="demo-visual"><img id="demoImage" src="demo-result.png" alt="Пример двойной экспозиции"><button class="slide-arrow prev" id="prevSlide" type="button" aria-label="Предыдущий пример"><img src="aero-back.png" alt=""></button><button class="slide-arrow next" id="nextSlide" type="button" aria-label="Следующий пример"><img src="aero-back.png" alt=""></button></div></section>
     <div class="layout" id="editor">
       <aside class="panel"><div class="win-titlebar"><span class="win-title-icon">✦</span><span class="win-title-text">PHOTO STUDIO</span><span class="win-actions" aria-hidden="true"><span>−</span><span>□</span><span>×</span></span></div>
@@ -162,13 +169,18 @@
 (()=>{
   const $=s=>document.querySelector(s), canvas=$('#canvas'),ctx=canvas.getContext('2d',{willReadFrequently:true});
   const state={top:null,bg:null,raw:null,prepared:null,w:0,h:0,color:null,picking:false,showTop:false,finish:'none',filterOn:true};
+  const music=$('#backgroundMusic'),musicToggle=$('#musicToggle');
+  musicToggle.addEventListener('click',async()=>{
+    if(music.paused){try{await music.play();musicToggle.setAttribute('aria-pressed','true');musicToggle.setAttribute('aria-label','Выключить фоновую музыку');musicToggle.title='Выключить фоновую музыку'}catch{musicToggle.title='Не удалось включить музыку'}}
+    else{music.pause();musicToggle.setAttribute('aria-pressed','false');musicToggle.setAttribute('aria-label','Включить фоновую музыку');musicToggle.title='Включить фоновую музыку'}
+  });
   const clamp=(n,a,b)=>Math.max(a,Math.min(b,n));
   function readFile(file,cb){if(!file)return;const url=URL.createObjectURL(file),img=new Image();img.onload=()=>{URL.revokeObjectURL(url);cb(img,file.name)};img.src=url}
   function curveTone(x){const p=[[0,.10],[.12,.25],[.26,.46],[.45,.68],[.66,.85],[.82,.94],[1,.965]];for(let n=1;n<p.length;n++){if(x<=p[n][0]){const t=(x-p[n-1][0])/(p[n][0]-p[n-1][0]);return p[n-1][1]+(p[n][1]-p[n-1][1])*t}}return p[p.length-1][1]}
   function prepareImage(){if(!state.raw)return;const amount=+$('#filterStrength').value/100,source=state.raw,out=new ImageData(new Uint8ClampedArray(source.data),source.width,source.height),d=out.data;for(let i=0;i<d.length;i+=4){const r=source.data[i],g=source.data[i+1],b=source.data[i+2],lum=(r*.2126+g*.7152+b*.0722)/255,toned=curveTone(lum),base=toned*255;d[i]=clamp(r+(base+(r-lum*255)-r)*amount,0,255);d[i+1]=clamp(g+(base+(g-lum*255)-g)*amount,0,255);d[i+2]=clamp(b+(base+(b-lum*255)-b)*amount,0,255)}state.prepared=out}
   function activeImage(){return state.filterOn&&state.prepared?state.prepared:state.raw}
-  function loadTop(file){readFile(file,(img,name)=>{state.top=img;state.w=img.naturalWidth;state.h=img.naturalHeight;const scale=Math.min(1,1600/Math.max(state.w,state.h));canvas.width=Math.round(state.w*scale);canvas.height=Math.round(state.h*scale);$('#stage').style.aspectRatio=`${canvas.width}/${canvas.height}`;ctx.drawImage(img,0,0,canvas.width,canvas.height);state.raw=ctx.getImageData(0,0,canvas.width,canvas.height);prepareImage();$('#topName').textContent=name.length>13?name.slice(0,11)+'…':name;$('#placeholder').hidden=true;render()})}
-  function fitToBackground(img){if(state.raw)return;const scale=Math.min(1,1600/Math.max(img.naturalWidth,img.naturalHeight));canvas.width=Math.round(img.naturalWidth*scale);canvas.height=Math.round(img.naturalHeight*scale);$('#stage').style.aspectRatio=`${canvas.width}/${canvas.height}`}
+  function loadTop(file){readFile(file,(img,name)=>{state.top=img;state.w=img.naturalWidth;state.h=img.naturalHeight;const scale=Math.min(1,1600/Math.max(state.w,state.h));canvas.width=Math.round(state.w*scale);canvas.height=Math.round(state.h*scale);ctx.drawImage(img,0,0,canvas.width,canvas.height);state.raw=ctx.getImageData(0,0,canvas.width,canvas.height);prepareImage();$('#topName').textContent=name.length>13?name.slice(0,11)+'…':name;$('#placeholder').hidden=true;render()})}
+  function fitToBackground(img){if(state.raw)return;const scale=Math.min(1,1600/Math.max(img.naturalWidth,img.naturalHeight));canvas.width=Math.round(img.naturalWidth*scale);canvas.height=Math.round(img.naturalHeight*scale)}
   function loadBg(file){readFile(file,(img,name)=>{state.bg=img;fitToBackground(img);$('#bgName').textContent=name.length>13?name.slice(0,11)+'…':name;if(state.top)$('#placeholder').hidden=true;render()})}
   $('#topFile').addEventListener('change',e=>loadTop(e.target.files[0]));$('#bgFile').addEventListener('change',e=>loadBg(e.target.files[0]));
   const vals={threshold:'Допуск цвета',softness:'Мягкость края',opacity:'Сила эффекта'};
