@@ -245,16 +245,29 @@
     if(!state.raw)return;
     state.showTop=false;render();
     const isIOS=/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
-    // Reserve the iOS tab immediately in the click gesture; Safari may block a tab opened after async export.
-    const imageTab=isIOS?window.open('about:blank','_blank'):null;
-    canvas.toBlob(blob=>{
-      if(!blob){if(imageTab)imageTab.close();return}
-      const url=URL.createObjectURL(blob);
-      if(isIOS){
-        if(imageTab&&!imageTab.closed){imageTab.location.href=url;imageTab.document.title='pixeldream.png'}
-        else window.location.assign(url);
-        return;
+    if(isIOS){
+      // Safari can leave a pre-opened about:blank tab empty when it is navigated
+      // to an asynchronously-created Blob URL. Render the PNG inside the new tab
+      // synchronously instead, so it is ready to long-press and save on iPhone.
+      try{
+        const dataUrl=canvas.toDataURL('image/png');
+        const imageTab=window.open('','_blank');
+        if(imageTab){
+          const doc=imageTab.document;
+          doc.title='pixeldream.png';
+          const viewport=doc.createElement('meta');viewport.name='viewport';viewport.content='width=device-width,initial-scale=1,maximum-scale=5';doc.head.appendChild(viewport);
+          doc.body.style.cssText='margin:0;min-height:100vh;display:grid;place-items:center;background:#101b32;';
+          const image=doc.createElement('img');image.src=dataUrl;image.alt='pixeldream.png';image.style.cssText='display:block;max-width:100%;max-height:100vh;width:auto;height:auto;object-fit:contain;';doc.body.appendChild(image);
+        }else window.location.href=dataUrl;
+      }catch(error){
+        console.error('PNG export failed',error);
+        alert('Не удалось подготовить PNG. Попробуй ещё раз.');
       }
+      return;
+    }
+    canvas.toBlob(blob=>{
+      if(!blob)return;
+      const url=URL.createObjectURL(blob);
       const a=document.createElement('a');a.download='pixeldream.png';a.href=url;document.body.appendChild(a);a.click();a.remove();
       window.setTimeout(()=>URL.revokeObjectURL(url),60000);
     },'image/png');
