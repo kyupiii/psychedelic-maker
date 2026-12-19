@@ -131,8 +131,9 @@
     }
     @media(max-width:380px){.stage-tools button,.stage-tools .download{min-height:30px!important;font-size:9px!important}}
     /* Let the canvas's intrinsic dimensions determine the preview window shape. */
-    #stage{display:block!important;width:100%!important;height:auto!important;min-height:0!important;max-height:none!important;aspect-ratio:auto!important}
+    #stage{display:block;width:100%;height:auto;min-height:0;max-height:none;aspect-ratio:auto;justify-self:center;align-self:center}
     #stage canvas{display:block;width:100%!important;height:auto!important;object-fit:contain}
+    @media(min-width:761px){#stage{max-height:72vh}.stage-tools{transform:none!important}}
     .music-toggle{flex:0 0 auto;min-height:38px;padding:0 12px;border:1px solid #eaffff;border-radius:20px;background:linear-gradient(180deg,#f6ffff,#bdefff 25%,#46b8e4 68%,#1468b5);color:#103e6d;font:600 12px "Segoe UI",Arial,sans-serif;white-space:nowrap;box-shadow:0 3px 8px #06477a66,inset 0 1px 2px white;cursor:pointer}
     .music-toggle:hover{filter:brightness(1.08)}.music-toggle[aria-pressed="true"]{box-shadow:0 0 12px #aaf8ff,0 3px 8px #06477a66,inset 0 1px 2px white}
     #backgroundMusic{display:none}
@@ -179,8 +180,10 @@
   function curveTone(x){const p=[[0,.10],[.12,.25],[.26,.46],[.45,.68],[.66,.85],[.82,.94],[1,.965]];for(let n=1;n<p.length;n++){if(x<=p[n][0]){const t=(x-p[n-1][0])/(p[n][0]-p[n-1][0]);return p[n-1][1]+(p[n][1]-p[n-1][1])*t}}return p[p.length-1][1]}
   function prepareImage(){if(!state.raw)return;const amount=+$('#filterStrength').value/100,source=state.raw,out=new ImageData(new Uint8ClampedArray(source.data),source.width,source.height),d=out.data;for(let i=0;i<d.length;i+=4){const r=source.data[i],g=source.data[i+1],b=source.data[i+2],lum=(r*.2126+g*.7152+b*.0722)/255,toned=curveTone(lum),base=toned*255;d[i]=clamp(r+(base+(r-lum*255)-r)*amount,0,255);d[i+1]=clamp(g+(base+(g-lum*255)-g)*amount,0,255);d[i+2]=clamp(b+(base+(b-lum*255)-b)*amount,0,255)}state.prepared=out}
   function activeImage(){return state.filterOn&&state.prepared?state.prepared:state.raw}
-  function loadTop(file){readFile(file,(img,name)=>{state.top=img;state.w=img.naturalWidth;state.h=img.naturalHeight;const scale=Math.min(1,1600/Math.max(state.w,state.h));canvas.width=Math.round(state.w*scale);canvas.height=Math.round(state.h*scale);ctx.drawImage(img,0,0,canvas.width,canvas.height);state.raw=ctx.getImageData(0,0,canvas.width,canvas.height);prepareImage();$('#topName').textContent=name.length>13?name.slice(0,11)+'…':name;$('#placeholder').hidden=true;render()})}
-  function fitToBackground(img){if(state.raw)return;const scale=Math.min(1,1600/Math.max(img.naturalWidth,img.naturalHeight));canvas.width=Math.round(img.naturalWidth*scale);canvas.height=Math.round(img.naturalHeight*scale)}
+  function syncPreviewSize(){if(!canvas.width||!canvas.height)return;const stage=$('#stage'),ratio=canvas.width/canvas.height,mobile=window.matchMedia('(max-width:760px)').matches;stage.style.width='';stage.style.height='';const available=stage.getBoundingClientRect().width;if(!available)return;const maxHeight=mobile?window.innerHeight*.68:Math.min(window.innerHeight*.72,760),width=Math.min(available,maxHeight*ratio);stage.style.width=`${width}px`;stage.style.height=`${width/ratio}px`}
+  window.addEventListener('resize',()=>requestAnimationFrame(syncPreviewSize),{passive:true});
+  function loadTop(file){readFile(file,(img,name)=>{state.top=img;state.w=img.naturalWidth;state.h=img.naturalHeight;const scale=Math.min(1,1600/Math.max(state.w,state.h));canvas.width=Math.round(state.w*scale);canvas.height=Math.round(state.h*scale);syncPreviewSize();ctx.drawImage(img,0,0,canvas.width,canvas.height);state.raw=ctx.getImageData(0,0,canvas.width,canvas.height);prepareImage();$('#topName').textContent=name.length>13?name.slice(0,11)+'…':name;$('#placeholder').hidden=true;render()})}
+  function fitToBackground(img){if(state.raw)return;const scale=Math.min(1,1600/Math.max(img.naturalWidth,img.naturalHeight));canvas.width=Math.round(img.naturalWidth*scale);canvas.height=Math.round(img.naturalHeight*scale);syncPreviewSize()}
   function loadBg(file){readFile(file,(img,name)=>{state.bg=img;fitToBackground(img);$('#bgName').textContent=name.length>13?name.slice(0,11)+'…':name;if(state.top)$('#placeholder').hidden=true;render()})}
   $('#topFile').addEventListener('change',e=>loadTop(e.target.files[0]));$('#bgFile').addEventListener('change',e=>loadBg(e.target.files[0]));
   const vals={threshold:'Допуск цвета',softness:'Мягкость края',opacity:'Сила эффекта'};
