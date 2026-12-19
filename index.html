@@ -133,15 +133,15 @@
     /* Let the canvas's intrinsic dimensions determine the preview window shape. */
     #stage{display:block!important;width:100%!important;height:auto!important;min-height:0!important;max-height:none!important;aspect-ratio:auto!important}
     #stage canvas{display:block;width:100%!important;height:auto!important;object-fit:contain}
-    .music-toggle{flex:0 0 auto;width:40px;height:40px;padding:0;border:1px solid #eaffff;border-radius:50%;background:linear-gradient(180deg,#f6ffff,#bdefff 25%,#46b8e4 68%,#1468b5);color:#103e6d;font:600 20px "Segoe UI",Arial,sans-serif;box-shadow:0 3px 8px #06477a66,inset 0 1px 2px white;cursor:pointer}
+    .music-toggle{flex:0 0 auto;min-height:38px;padding:0 12px;border:1px solid #eaffff;border-radius:20px;background:linear-gradient(180deg,#f6ffff,#bdefff 25%,#46b8e4 68%,#1468b5);color:#103e6d;font:600 12px "Segoe UI",Arial,sans-serif;white-space:nowrap;box-shadow:0 3px 8px #06477a66,inset 0 1px 2px white;cursor:pointer}
     .music-toggle:hover{filter:brightness(1.08)}.music-toggle[aria-pressed="true"]{box-shadow:0 0 12px #aaf8ff,0 3px 8px #06477a66,inset 0 1px 2px white}
     #backgroundMusic{display:none}
-    @media(max-width:760px){.topbar{gap:7px}.music-toggle{width:34px;height:34px;font-size:18px}.brand-name{font-size:.77em}.brand-name small{font-size:.43em}}
+    @media(max-width:760px){.topbar{gap:7px}.music-toggle{min-height:34px;padding:0 8px;font-size:10px}.brand-name{font-size:.77em}.brand-name small{font-size:.43em}}
   </style>
 </head>
 <body>
   <main class="shell">
-    <header class="topbar"><div class="brand"><img class="brand-icon" src="aero-user-icon.png" alt=""><div class="brand-name">PSYCHEDELIC MAKER <small>✦ made by lina.exe</small></div></div><button id="musicToggle" class="music-toggle" type="button" aria-label="Включить фоновую музыку" title="Включить фоновую музыку" aria-pressed="false">♫</button><audio id="backgroundMusic" src="Flim - Aphex Twin.m4a" preload="none" loop></audio></header>
+    <header class="topbar"><div class="brand"><img class="brand-icon" src="aero-user-icon.png" alt=""><div class="brand-name">PSYCHEDELIC MAKER <small>✦ made by lina.exe</small></div></div><button id="musicToggle" class="music-toggle" type="button" aria-label="Включить фоновую музыку" title="Включить фоновую музыку" aria-pressed="false">♫ Включить музыку</button><audio id="backgroundMusic" src="Flim - Aphex Twin.m4a" preload="none" loop></audio></header>
     <section class="demo-card" id="demoCard" aria-label="Примеры обработки"><div class="demo-copy"><div class="demo-kicker" id="slideCount">ПРИМЕР 1 / 4</div><h1>Портрет + фон = двойная экспозиция</h1><p>Загрузи фото и попробуй сделать свой коллаж.</p><div class="slide-dots" id="slideDots" aria-label="Выбрать пример"></div></div><div class="demo-visual"><img id="demoImage" src="demo-result.png" alt="Пример двойной экспозиции"><button class="slide-arrow prev" id="prevSlide" type="button" aria-label="Предыдущий пример"><img src="aero-back.png" alt=""></button><button class="slide-arrow next" id="nextSlide" type="button" aria-label="Следующий пример"><img src="aero-back.png" alt=""></button></div></section>
     <div class="layout" id="editor">
       <aside class="panel"><div class="win-titlebar"><span class="win-title-icon">✦</span><span class="win-title-text">PHOTO STUDIO</span><span class="win-actions" aria-hidden="true"><span>−</span><span>□</span><span>×</span></span></div>
@@ -171,8 +171,8 @@
   const state={top:null,bg:null,raw:null,prepared:null,w:0,h:0,color:null,picking:false,showTop:false,finish:'none',filterOn:true};
   const music=$('#backgroundMusic'),musicToggle=$('#musicToggle');
   musicToggle.addEventListener('click',async()=>{
-    if(music.paused){try{await music.play();musicToggle.setAttribute('aria-pressed','true');musicToggle.setAttribute('aria-label','Выключить фоновую музыку');musicToggle.title='Выключить фоновую музыку'}catch{musicToggle.title='Не удалось включить музыку'}}
-    else{music.pause();musicToggle.setAttribute('aria-pressed','false');musicToggle.setAttribute('aria-label','Включить фоновую музыку');musicToggle.title='Включить фоновую музыку'}
+    if(music.paused){try{await music.play();musicToggle.textContent='♫ Выключить музыку';musicToggle.setAttribute('aria-pressed','true');musicToggle.setAttribute('aria-label','Выключить фоновую музыку');musicToggle.title='Выключить фоновую музыку'}catch{musicToggle.textContent='♫ Повторить';musicToggle.title='Не удалось включить музыку'}}
+    else{music.pause();musicToggle.textContent='♫ Включить музыку';musicToggle.setAttribute('aria-pressed','false');musicToggle.setAttribute('aria-label','Включить фоновую музыку');musicToggle.title='Включить фоновую музыку'}
   });
   const clamp=(n,a,b)=>Math.max(a,Math.min(b,n));
   function readFile(file,cb){if(!file)return;const url=URL.createObjectURL(file),img=new Image();img.onload=()=>{URL.revokeObjectURL(url);cb(img,file.name)};img.src=url}
