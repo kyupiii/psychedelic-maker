@@ -167,8 +167,8 @@
     <div class="layout" id="editor">
       <aside class="panel"><div class="win-titlebar"><span class="win-title-icon">✦</span><span class="win-title-text">PHOTO STUDIO</span><span class="win-actions" aria-hidden="true"><span>−</span><span>□</span><span>×</span></span></div>
         <section><h2 class="section-title">01 / Фото</h2><div class="upload-grid">
-          <label class="upload"><span class="icon">▧</span><span id="topName">ФОТО-СЛОЙ</span><small>цвет которого убрать</small><input id="topFile" type="file" accept="image/*"></label>
-          <label class="upload"><span class="icon">▨</span><span id="bgName">ФОТО-ФОН</span><small>проявится в «дырах»</small><input id="bgFile" type="file" accept="image/*"></label>
+          <label class="upload"><span class="icon">▧</span><span id="topName">№1 фото портрет</span><small>цвет которого убрать</small><input id="topFile" type="file" accept="image/*"></label>
+          <label class="upload"><span class="icon">▨</span><span id="bgName">№2 фон</span><small>проявится в «дырах»</small><input id="bgFile" type="file" accept="image/*"></label>
         </div></section>
         <section><h2 class="section-title">02 / MATTE EFFECT</h2><div class="control-head"><button id="filterToggle" class="pickbtn selected" aria-pressed="true">✦ Матовый эффект</button><span class="value" id="filterVal">100%</span></div><input class="range" id="filterStrength" type="range" min="0" max="100" value="100"><p class="hint">Сделай палитру на фото равномернее для лучшего эффекта.</p></section>
         <section><h2 class="section-title">03 / Цвет для удаления</h2><div class="pickrow"><button id="pickBtn" class="pickbtn">✦ Пипетка — выбрать на фото</button><span id="swatch" class="swatch" title="Выбранный цвет"></span></div><p class="hint">Нажми на цвет, вместо которого встанет фон</p></section>
@@ -206,9 +206,9 @@
   function activeImage(){return state.filterOn&&state.prepared?state.prepared:state.raw}
   function syncPreviewSize(){if(!canvas.width||!canvas.height)return;const stage=$('#stage'),ratio=canvas.width/canvas.height,mobile=window.matchMedia('(max-width:760px)').matches;stage.style.width='';stage.style.height='';const available=stage.getBoundingClientRect().width;if(!available)return;const maxHeight=mobile?window.innerHeight*.68:Math.min(window.innerHeight*.70,650),width=Math.min(available,maxHeight*ratio);stage.style.width=`${width}px`;stage.style.height=`${width/ratio}px`}
   window.addEventListener('resize',()=>requestAnimationFrame(syncPreviewSize),{passive:true});
-  function loadTop(file){readFile(file,(img,name)=>{state.top=img;state.w=img.naturalWidth;state.h=img.naturalHeight;const scale=Math.min(1,1600/Math.max(state.w,state.h));canvas.width=Math.round(state.w*scale);canvas.height=Math.round(state.h*scale);syncPreviewSize();ctx.drawImage(img,0,0,canvas.width,canvas.height);state.raw=ctx.getImageData(0,0,canvas.width,canvas.height);prepareImage();$('#topName').textContent=name.length>13?name.slice(0,11)+'…':name;$('#placeholder').hidden=true;render()})}
+  function loadTop(file){readFile(file,(img,name)=>{state.top=img;state.w=img.naturalWidth;state.h=img.naturalHeight;const scale=Math.min(1,1600/Math.max(state.w,state.h));canvas.width=Math.round(state.w*scale);canvas.height=Math.round(state.h*scale);syncPreviewSize();ctx.drawImage(img,0,0,canvas.width,canvas.height);state.raw=ctx.getImageData(0,0,canvas.width,canvas.height);prepareImage();$('#topName').title=name;$('#placeholder').hidden=true;render()})}
   function fitToBackground(img){if(state.raw)return;const scale=Math.min(1,1600/Math.max(img.naturalWidth,img.naturalHeight));canvas.width=Math.round(img.naturalWidth*scale);canvas.height=Math.round(img.naturalHeight*scale);syncPreviewSize()}
-  function loadBg(file){readFile(file,(img,name)=>{state.bg=img;fitToBackground(img);$('#bgName').textContent=name.length>13?name.slice(0,11)+'…':name;if(state.top)$('#placeholder').hidden=true;render()})}
+  function loadBg(file){readFile(file,(img,name)=>{state.bg=img;fitToBackground(img);$('#bgName').title=name;if(state.top)$('#placeholder').hidden=true;render()})}
   $('#topFile').addEventListener('change',e=>loadTop(e.target.files[0]));$('#bgFile').addEventListener('change',e=>loadBg(e.target.files[0]));
   const vals={threshold:'Допуск цвета',softness:'Мягкость края',opacity:'Сила эффекта'};
   Object.keys(vals).forEach(id=>$('#'+id).addEventListener('input',()=>{const v=$('#'+id).value;$('#'+id+'Val').textContent=id==='opacity'?v+'%':v;render()}));
@@ -275,7 +275,7 @@
   $('#demoCard').addEventListener('mouseenter',stopSlideTimer);$('#demoCard').addEventListener('mouseleave',resetSlideTimer);$('#demoCard').addEventListener('focusin',stopSlideTimer);$('#demoCard').addEventListener('focusout',resetSlideTimer);resetSlideTimer();
   try{history.scrollRestoration='manual'}catch{}
   window.addEventListener('pageshow',()=>{requestAnimationFrame(()=>window.scrollTo({top:0,left:0,behavior:'instant'}))});
-  const defaultBg=new Image();defaultBg.onload=()=>{state.bg=defaultBg;fitToBackground(defaultBg);$('#bgName').textContent='DEFAULT BG';render()};defaultBg.src='default-background.jpg';
+  const defaultBg=new Image();defaultBg.onload=()=>{state.bg=defaultBg;fitToBackground(defaultBg);$('#bgName').title='Фон по умолчанию';render()};defaultBg.src='default-background.jpg';
   render();
 })();
 </script>
